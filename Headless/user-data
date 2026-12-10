@@ -15,11 +15,21 @@ users:
 # Enable password authentication with the SSH daemon
 ssh_pwauth: true
 
-# Set 'US' domain and disable unattended upgrades
-runcmd:
-- sed -i 's/^s*REGDOMAIN=S*/REGDOMAIN=US/' /etc/default/crda || true
-- sed -i 's/"1"/"0"/g' /etc/apt/apt.conf.d/20auto-upgrades
+# Keep automatic updates disabled; manual apt updates remain available.
+write_files:
+- path: /etc/apt/apt.conf.d/99-catixbot-no-auto-upgrades
+  owner: root:root
+  permissions: '0644'
+  content: |
+    APT::Periodic::Enable "0";
+    APT::Periodic::Update-Package-Lists "0";
+    APT::Periodic::Unattended-Upgrade "0";
 
-# Reboot to enable Wi-Fi configuration (more details in 'network-config' file)
+# Raspberry Pi OS ships SSH disabled. Enable it for the user configured above.
+# Set the Wi-Fi country in network-config, rather than the obsolete crda file.
+runcmd:
+- [systemctl, enable, --now, ssh.service]
+
+# Reboot once after initial configuration.
 power_state:
   mode: reboot
