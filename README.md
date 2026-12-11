@@ -5,10 +5,10 @@ This guide walks you through building your own [**CatixBot**](https://github.com
 Choose where to start:
 
 - **Develop on your workstation:** [install Docker](#install-docker), then
-  [open the development environment](https://github.com/CatixBot/docker-compose#on-your-workstation).
+  [start the simulation](https://github.com/CatixBot/docker-compose#on-your-workstation).
 - **Build the robot:** follow the components and assembly steps below, prepare
   the Raspberry Pi, then [install Docker](#install-docker) on it and
-  [open the client environment](https://github.com/CatixBot/docker-compose#on-the-robot).
+  [start the servo node](https://github.com/CatixBot/docker-compose#on-the-robot).
 
 ## Electronic components
 
@@ -52,6 +52,7 @@ _A dedicated Wi-Fi network lets all robots keep the same network settings wherev
 
 This Raspberry Pi OS release supports [cloud-init](https://www.raspberrypi.com/news/cloud-init-on-raspberry-pi-os/),
 which uses these files to configure the hostname and Wi-Fi on first boot.
+The supplied `user-data` also enables SSH and I2C for the servo driver and IMU.
 
 ### Connect to the robot
 
@@ -64,6 +65,15 @@ ssh catix@catix-01.local
 
 Replace `01` with your robot's serial number. The password is `catix`.
 If the hostname is not found, use the IP address shown by your router.
+
+<details>
+<summary>If the Pi is already configured and I2C is disabled</summary>
+
+In the Pi's SSH terminal, run `sudo raspi-config`, enable I2C under
+**Interface Options**, then reboot with `sudo reboot` and reconnect.
+Editing `user-data` after first boot does not apply the configuration again.
+
+</details>
 
 ## Install Docker
 
@@ -98,7 +108,7 @@ A complete existing Docker installation is retained. Other operating systems and
    If it prints `Hello from Docker!`, Docker is ready.
 
 Continue with the [development environment on your workstation](https://github.com/CatixBot/docker-compose#on-your-workstation)
-or the [client environment on the robot](https://github.com/CatixBot/docker-compose#on-the-robot).
+or [start the servo node on the robot](https://github.com/CatixBot/docker-compose#on-the-robot).
 
 <details>
 <summary>If Docker does not start</summary>

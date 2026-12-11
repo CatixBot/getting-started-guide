@@ -106,64 +106,27 @@ if grep -Eq '^[[:space:]]*ExecStart=.*tcp://[^[:space:]]*:2375' <<< "$unit"; the
     fail 'A custom systemd unit enables Docker TCP 2375. Review it and migrate to SSH before rerunning.'
 fi
 
-# Migrate only the exact TCP configuration written by the old CatixBot setup.
-# Other daemon settings are retained; unfamiliar listener setups require review.
-migration=$(python3 - "$check_only" <<'PY'
+# Inspect existing daemon settings without rewriting the host configuration.
+python3 - <<'PYTHON'
 import json
 from pathlib import Path
-import shutil
 import sys
 
-check_only = sys.argv[1] == "true"
-daemon = Path("/etc/docker/daemon.json")
-override = Path("/etc/systemd/system/docker.service.d/docker.conf")
-expected = ["[Service]", "ExecStart=", "ExecStart=/usr/bin/dockerd"]
-legacy_override = override.exists() and [s.strip() for s in override.read_text().splitlines() if s.strip()] == expected
+path = Path('/etc/docker/daemon.json')
 try:
-    data = json.loads(daemon.read_text()) if daemon.exists() else {}
+    data = json.loads(path.read_text()) if path.exists() else {}
 except (OSError, ValueError) as error:
-    sys.exit("Cannot read Docker daemon.json; no settings changed: " + str(error))
+    sys.exit('Cannot inspect Docker settings: ' + str(error))
 if not isinstance(data, dict):
-    sys.exit("Docker daemon.json must contain a JSON object; no settings changed.")
-hosts = data.get("hosts", [])
-if not isinstance(hosts, list) or not all(isinstance(h, str) for h in hosts):
-    sys.exit("Review the hosts field in daemon.json; no settings changed.")
-tcp = [h for h in hosts if h.startswith("tcp://") and h.endswith(":2375")]
-known_unix = {"unix:///var/run/docker.sock", "unix:///run/docker.sock"}
-if tcp or legacy_override:
-    if any(h not in known_unix and h not in tcp for h in hosts):
-        sys.exit("Custom Docker listeners found. Migrate TCP 2375 to SSH manually; no settings changed.")
-    if check_only:
-        sys.exit("Legacy Docker TCP configuration found. Run setup.sh without --check to migrate it to SSH.")
-    def backup(path):
-        saved = Path(str(path) + ".before-catixbot")
-        if saved.exists():
-            sys.exit("Backup already exists: " + str(saved) + ". Review it before retrying.")
-        shutil.copy2(path, saved)
-        print("Saved " + str(saved))
-    # Validate backup destinations before changing either file.
-    files = ([daemon] if "hosts" in data else []) + ([override] if legacy_override else [])
-    for path in files:
-        if Path(str(path) + ".before-catixbot").exists():
-            sys.exit("Existing migration backup for " + str(path) + "; no settings changed.")
-    for path in files:
-        backup(path)
-    if "hosts" in data:
-        del data["hosts"]
-        daemon.write_text(json.dumps(data, indent=2) + "\n")
-    if legacy_override:
-        override.unlink()
-    print("Migrated the old CatixBot Docker listener configuration to the local socket.")
-PY
-)
+    sys.exit('Docker daemon.json must contain a JSON object; no settings changed.')
+hosts = data.get('hosts', [])
+if not isinstance(hosts, list) or not all(isinstance(host, str) for host in hosts):
+    sys.exit('Review the hosts field in daemon.json; no settings changed.')
+if any(host.startswith('tcp://') and host.endswith(':2375') for host in hosts):
+    sys.exit('Docker TCP 2375 is enabled. Configure SSH access before continuing; no settings changed.')
+PYTHON
 
 if ! $check_only; then
-    if [[ -n $migration ]]; then
-        echo "$migration"
-        systemctl daemon-reload
-        # The old daemon owned the Unix socket. Recreate it for socket activation.
-        systemctl restart docker.socket docker.service
-    fi
     systemctl enable --now docker.service
     getent group docker >/dev/null || groupadd docker
     if ! id -nG "$target_user" | tr ' ' '\n' | grep -Fxq docker; then
