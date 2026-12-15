@@ -43,8 +43,9 @@ A complete existing Docker installation is retained. Other operating systems and
     ```
    If it prints `Hello from Docker!`, Docker is ready.
 
-When Docker is ready on both machines, continue with [Start the robot](#start-the-robot).
-For SIL testing you only need Docker on the workstation.
+For SIL testing, continue with [Run the simulation](#run-the-simulation)
+once Docker is ready on your workstation. For the physical robot, continue
+with [Start the robot](#start-the-robot) once Docker is ready on both machines.
 
 <details>
 <summary>If Docker does not start</summary>
@@ -262,8 +263,10 @@ your workstation and send commands to the simulated robot to check how an
 algorithm behaves before running it on hardware. The manual angle command
 below checks that the simulation is receiving commands.
 
-Use a local Linux desktop with X11 or XWayland. In a workstation terminal with
-Docker installed, download the launcher and start Gazebo:
+Use a local Linux desktop with X11 or XWayland and Docker with Buildx.
+If you already cloned `docker-compose` for the robot, open that directory
+and run `./run.sh sim`. Otherwise, open a workstation terminal and run
+these commands.
 
 ```bash
 mkdir -p ~/CatixBot
@@ -275,18 +278,21 @@ cd docker-compose
 
 The first run downloads the sources and builds the packages. Wait for the
 robot to settle on the ground. In a second workstation terminal, open
-`~/CatixBot/docker-compose` and send a command to servo 0, the upper joint of
-the front left leg:
+`~/CatixBot/docker-compose` and command servo 0, the upper joint of the
+front left leg, to move to 0.03 radians (about 1.7°).
 
 ```bash
 ./run.sh client ros2 topic pub --once /Catix/Servo catix_messages/msg/ServoState \
   "{servo_index: 0, rotate_angle: 0.03}"
 ```
 
-Watch the joint move and replace `0.03` with `0.0` to return it to zero.
-Press `Ctrl+C` in the Gazebo terminal to stop it. The
+Watch the joint move. Run the same command with `0.0` in place of `0.03`
+to return it to zero. Press `Ctrl+C` in the Gazebo terminal to stop it.
+
+The [servo node guide](https://github.com/CatixBot/node-servo-control#usage)
+shows how to send one command to several joints. The
 [model preview](https://github.com/CatixBot/3d-printing-model#ros-2-model-preview)
-also lets you inspect joint travel with sliders.
+lets you inspect joint travel with sliders.
 
 ## Set up VS Code (optional)
 
