@@ -294,6 +294,9 @@ Support the robot with its legs clear of the surface. Follow the ServoCalibratio
 [calibration steps with screenshots](https://github.com/CatixBot/ServoCalibrationTool#servocalibrationtool)
 for all eight MG90S servos. Match each servo index to the
 [servo order](https://github.com/CatixBot/node-servo-control#servo-order).
+ServoCalibrationTool accepts measured angles from 0° to 180°. Use the
+[servo node's calibration interface](https://github.com/CatixBot/node-servo-control#calibration)
+to enter negative calibration points.
 Click **Save on robot** in ServoCalibrationTool and wait for confirmation.
 `servo_node` saves the calibration to
 `~/CatixBot/docker-compose/calibration/servo-calibration.yaml` on the Raspberry Pi.
@@ -320,6 +323,9 @@ servo, set an angle within that servo's calibrated travel and check
 startup, `servo_node` also sends a zero setpoint to the seven other servos.
 Check the movement, then click **Drop All Channels** in ServoCalibrationTool
 before stopping `servo_node` on the Raspberry Pi.
+
+After the first movement check, follow [Stand on four feet](#stand-on-four-feet)
+to try the standing pose.
 
 Gazebo movement and calibration save and reload have been checked in Docker.
 The Pi 3B client has been tested with Gazebo on the workstation. The full
@@ -358,13 +364,21 @@ front left leg, to move to 0.03 radians (about 1.7°).
 ```
 
 Watch the front left upper joint in Gazebo. Run the same command with `0.0`
-in place of `0.03` to return servo 0 to zero. Press `Ctrl+C` in the terminal
-where `./run.sh sim` is running to close Gazebo.
+in place of `0.03` to return servo 0 to zero. Try the
+[standing pose](#stand-on-four-feet) while Gazebo is running. Press `Ctrl+C`
+in the terminal where `./run.sh sim` is running to close Gazebo.
 
-The [servo node guide](https://github.com/CatixBot/node-servo-control#usage)
-shows how to send one command to several joints. The
-[model preview](https://github.com/CatixBot/3d-printing-model#ros-2-model-preview)
+The [model preview](https://github.com/CatixBot/3d-printing-model#ros-2-model-preview)
 lets you inspect joint travel with sliders.
+
+## Stand on four feet
+
+Use the [standing pose service](https://github.com/CatixBot/node-servo-control#standing-pose)
+once the model has settled in Gazebo or the calibrated `servo_node` is running
+on the Raspberry Pi. On the physical robot, use the model's zero pose and
+angle directions for calibration. Check the motion with the body supported
+and the legs clear before trying it on a flat surface. The standing pose was
+verified in Gazebo. Standing on a physical CatixBot still needs verification.
 
 ## Set up VS Code (optional)
 
