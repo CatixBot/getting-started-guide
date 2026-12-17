@@ -28,7 +28,8 @@ write_files:
 # Raspberry Pi OS first-boot settings: SSH access and the servo/IMU I2C bus.
 enable_ssh: true
 rpi:
-  i2c: true
+  interfaces:
+    i2c: true
 
 # Reboot once after initial configuration.
 power_state:

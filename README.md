@@ -39,7 +39,7 @@ A complete existing Docker installation is retained. Other operating systems and
    on the Pi, leave SSH with `exit` and reconnect.
 3. Run Docker's test container:
     ```bash
-    docker run hello-world
+    docker run --rm hello-world
     ```
    If it prints `Hello from Docker!`, Docker is ready.
 
@@ -68,7 +68,8 @@ journalctl -fu docker
 <summary>Installation options</summary>
 
 From the `getting-started-guide` directory, run `sudo ./setup.sh --check` to verify
-an existing installation without changing it.
+an existing installation without changing it. The check reports the Docker,
+Compose and Buildx versions and checks that TCP port 2375 is closed.
 When running directly as root, specify the user: `./setup.sh --user catix`.
 
 Instead of logging out and back in after installation, you can reboot with
@@ -90,6 +91,7 @@ asking for a password each time.
 ```bash
 ssh-copy-id catix@catix-01.local
 docker context create catix-01 --docker host=ssh://catix@catix-01.local
+docker --context catix-01 info --format '{{.Name}}'
 docker --context catix-01 ps
 ```
 
@@ -166,12 +168,14 @@ _A dedicated Wi-Fi network lets all robots keep the same network settings wherev
 
 This Raspberry Pi OS release supports [cloud-init](https://www.raspberrypi.com/news/cloud-init-on-raspberry-pi-os/),
 which uses these files to configure the hostname and Wi-Fi on first boot.
-The supplied `user-data` also enables SSH and I2C for the servo driver and IMU.
+The supplied `user-data` also enables SSH and I2C for the servo driver and IMU,
+and disables automatic OS updates. You can still update packages manually.
 
 ### Connect to the robot
 
-Insert the SD card into the Pi and power it on. Once initial setup has finished,
-open a terminal on your workstation and connect:
+Insert the SD card into the Pi and power it on. Give the Pi time to finish
+its first boot and restart automatically. Then open a terminal on your
+workstation and connect.
 
 ```bash
 ssh catix@catix-01.local
@@ -179,6 +183,15 @@ ssh catix@catix-01.local
 
 Replace `01` with your robot's serial number. The password is `catix`.
 If the hostname is not found, use the IP address shown by your router.
+
+In the Pi's SSH terminal, check that your user can access the I2C bus before
+starting the robot.
+
+```bash
+test -r /dev/i2c-1 && test -w /dev/i2c-1 && echo "I2C is ready"
+```
+
+If you see `I2C is ready`, continue to [Install Docker](#install-docker).
 
 <details>
 <summary>If I2C is missing or inaccessible</summary>
@@ -189,10 +202,9 @@ Editing `user-data` after first boot does not apply the configuration again.
 
 If `/dev/i2c-1` exists but your login cannot access it, run
 `sudo usermod -aG i2c "$USER"` on the Pi, then disconnect and reconnect over SSH.
+Run the I2C check again before continuing.
 
 </details>
-
-With the Pi ready, [install Docker](#install-docker) on it.
 
 ## Start the robot
 
