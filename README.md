@@ -294,9 +294,7 @@ Support the robot with its legs clear of the surface. Follow the ServoCalibratio
 [calibration steps with screenshots](https://github.com/CatixBot/ServoCalibrationTool#servocalibrationtool)
 for all eight MG90S servos. Match each servo index to the
 [servo order](https://github.com/CatixBot/node-servo-control#servo-order).
-ServoCalibrationTool accepts measured angles from 0° to 180°. Use the
-[servo node's calibration interface](https://github.com/CatixBot/node-servo-control#calibration)
-to enter negative calibration points.
+Enter each measured angle with the model's zero position and sign.
 Click **Save on robot** in ServoCalibrationTool and wait for confirmation.
 `servo_node` saves the calibration to
 `~/CatixBot/docker-compose/calibration/servo-calibration.yaml` on the Raspberry Pi.
