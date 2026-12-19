@@ -2,27 +2,26 @@
 
 This guide walks you through building your own [**CatixBot**](https://github.com/CatixBot) - very simple 4-legged robot for your experiments with kinematics 🦾 and computer vision 📷 (_the project is under development_)
 
-## About this guide
+## Choose your starting point
 
-To build the physical robot, [assemble it](#assemble-robot),
-[prepare the Pi](#setup-raspberry-pi), [calibrate the servos](#calibrate-the-servos)
-and [check the first movement](#check-the-first-movement).
+- [Run the simulation](#run-the-simulation) to try CatixBot and test algorithms
+  on your workstation (software-in-the-loop, or SIL).
+- [Build the robot](#build-the-robot) to assemble, configure, calibrate and
+  walk with your own CatixBot. You can start here directly.
 
-[Gazebo simulation](#run-the-simulation) is optional. Use it to test new
-algorithms on your workstation in a software-in-the-loop (SIL) setup.
+Start with [Install Docker](#install-docker) and [Prepare your workstation](#prepare-your-workstation),
+then follow the path you chose.
 
 ## Install Docker
 
-For Gazebo, run the Docker setup in a local terminal on your workstation.
-For the physical robot, run the Docker setup on the workstation and in an
-SSH terminal connected to the Raspberry Pi.
+Start on your Linux workstation with X11 or XWayland for the Gazebo and
+calibration windows. When setting up the physical robot later,
+repeat these steps in the Raspberry Pi SSH terminal.
 
-The `getting-started-guide/setup.sh` script installs Docker Engine to run
-containers, Buildx to build images and Compose to start services defined in
-Compose files. For new installations, `setup.sh` supports
-Ubuntu 22.04/24.04/26.04 and Debian 12/13 (including the selected Raspberry Pi OS).
-A complete existing Docker installation is retained. Other operating systems and
-32-bit installations are not supported.
+The setup script installs Docker, which builds and runs the CatixBot software
+in containers. It supports 64-bit Ubuntu 22.04/24.04/26.04 and Debian 12/13
+(including Raspberry Pi OS Lite). If Docker is already fully installed, the
+script keeps the existing installation.
 
 1. Install Git to download project repositories, then run the Docker setup.
    The example keeps the repositories together in `~/CatixBot`:
@@ -44,79 +43,78 @@ A complete existing Docker installation is retained. Other operating systems and
     ```
    If `hello-world` prints `Hello from Docker!`, Docker is ready on that machine.
 
-For SIL testing, continue with [Run the simulation](#run-the-simulation)
-once Docker is ready on your workstation. For the physical robot, continue
-with [Start the robot](#start-the-robot) once Docker is ready on the
-workstation and the Raspberry Pi.
+For installation options and help, see the
+[Docker environment instructions](https://github.com/CatixBot/docker-compose#docker-setup-and-troubleshooting).
 
-<details>
-<summary>If Docker does not start</summary>
+## Prepare your workstation
 
-On the machine where Docker failed to start, check the `docker` service.
+Download the CatixBot launcher. It fetches the required project sources and
+builds the software automatically when you run a command.
 
 ```bash
-systemctl status docker
+cd ~/CatixBot
+git clone https://github.com/CatixBot/docker-compose.git
+cd docker-compose
 ```
 
-If `docker` has failed, view its logs.
+If you already have the repository, open `~/CatixBot/docker-compose` instead.
+Run workstation commands in this directory throughout the guide.
+
+## Run the simulation
+
+In a workstation terminal, start Gazebo and keyboard control together.
 
 ```bash
-journalctl -fu docker
+./run.sh sim --keyboard
 ```
 
-</details>
+The first run downloads and builds the software. Wait for the robot to stand
+and for the keyboard menu to appear in the terminal.
 
-<details>
-<summary>Installation options</summary>
+### Keyboard controls
 
-From the `getting-started-guide` directory, run `sudo ./setup.sh --check` to verify
-an existing installation without changing it. The check reports the Docker,
-Compose and Buildx versions and checks that TCP port 2375 is closed.
-If you run `setup.sh` from a root shell on the Raspberry Pi, specify the
-robot account with `./setup.sh --user catix`.
+Use the English keyboard layout and hold a movement key in the keyboard
+terminal, with key repeat enabled.
 
-On the Raspberry Pi, you can also refresh Docker group permissions with
-`sudo reboot`. Reconnect over SSH when the Raspberry Pi is ready.
+| Key | Action |
+| --- | --- |
+| `i` | Walk forward |
+| `,` | Walk backward |
+| `j` | Turn left |
+| `l` | Turn right |
+| `k` | Stop and return to stand |
 
-</details>
+Releasing the key also requests a stop. The robot needs time to begin moving,
+especially when turning, and to return to its standing pose. Wait for the
+movement to finish before changing direction. The default gait moves slowly.
+See the [locomotion instructions](https://github.com/CatixBot/KinematicsNode#control-with-cmd_vel)
+for timing and speed settings.
 
-<details>
-<summary>Manage Docker from your workstation</summary>
+Press `Ctrl+C` in the keyboard terminal. The launcher waits for locomotion
+to finish stopping, then closes the simulation.
 
-Use a Docker SSH context to inspect the Pi's containers from your workstation.
-After installing Docker on the workstation and the Raspberry Pi, run the
-commands below in the workstation terminal. Replace `01` with your robot's
-serial number in the hostname and Docker context name.
+To inspect the joints, use the
+[model preview](https://github.com/CatixBot/3d-printing-model#ros-2-model-preview)
+or try [individual servo commands](https://github.com/CatixBot/node-servo-control#usage).
 
-If you do not have an SSH key yet, create one with `ssh-keygen -t ed25519`
-before the following commands. The key lets Docker connect over SSH without
-asking for a password each time.
+## Build the robot
 
-```bash
-ssh-copy-id catix@catix-01.local
-docker context create catix-01 --docker host=ssh://catix@catix-01.local
-docker --context catix-01 info --format '{{.Name}}'
-docker --context catix-01 ps
-```
+Follow the steps below in order to go from printed parts to keyboard-controlled
+walking on a physical CatixBot.
 
-Password login remains available. No Docker TCP port is needed.
-
-</details>
-
-## Electronic components
-
-These components are for assembling the physical robot.
+### Electronic components
 
 1. Raspberry Pi equipped with Wi-Fi interface ([Raspberry Pi 3B or better](https://en.wikipedia.org/wiki/Raspberry_Pi#Model_comparison)) — runs the robot software and connects to the workstation
-2. Monocular camera compatible with Raspberry Pi — captures images for computer vision (fisheye lenses are better for obstacle avoidance)
+2. Monocular camera compatible with Raspberry Pi (optional) — captures images for computer vision (fisheye lenses are better for obstacle avoidance)
 3. 8x MG90S servos — move the robot's eight joints
 4. PCA9685 16-channel driver — generates control signals for the servos
-5. MPU9250 IMU module — provides motion data for estimating the robot's orientation
+5. MPU9250 IMU module (optional for walking) — provides motion data for estimating the robot's orientation
 6. Two switching voltage regulators.
     - Servo regulator for the eight MG90S servos through PCA9685 `V+`.
     - Electronics regulator for the Raspberry Pi, MPU9250 and PCA9685 logic.
+7. Power source — two Li-ion 18650 cells are used in the CatixBot design.
 
-## Assemble robot
+### Assemble robot
 
 1. Print the [STL parts](https://github.com/CatixBot/3d-printing-model/tree/main/simulation/meshes).
 2. Use the exploded view to assemble the four legs with their servos and
@@ -128,7 +126,7 @@ These components are for assembling the physical robot.
 
 ![Exploded CAD view of a CatixBot leg](https://raw.githubusercontent.com/CatixBot/3d-printing-model/2d323dfedfc75ae4743606090e345aea5f1e529e/docs/images/leg_assembly.png)
 
-### Power the electronics and servos
+#### Power the electronics and servos
 
 Check the output voltages of the servo regulator and the electronics
 regulator before connecting the Raspberry Pi 3B, PCA9685 and MPU9250.
@@ -153,7 +151,7 @@ Keep the regulators' positive outputs separate. Wire the servo regulator
 directly to the PCA9685 `V+` and `GND` screw terminals so servo current
 stays out of the Raspberry Pi power wiring.
 
-### Connect PCA9685 and MPU9250 to Raspberry Pi I2C
+#### Connect PCA9685 and MPU9250 to Raspberry Pi I2C
 
 PCA9685 and MPU9250 share the Raspberry Pi's `SDA` and `SCL` lines.
 Use 3.3 V logic on `SDA` and `SCL`, including the pull-ups on the PCA9685
@@ -185,9 +183,9 @@ uses `0x68` or `0x69` depending on how the module sets `AD0`.
 The camera and MPU9250 can be added later. The first servo movement uses
 only the Raspberry Pi, PCA9685 and MG90S servos.
 
-## Setup Raspberry Pi
+### Setup Raspberry Pi
 
-### Install Raspberry Pi OS Lite (64-bit)
+#### Install Raspberry Pi OS Lite (64-bit)
 
 _A dedicated Wi-Fi network lets all robots keep the same network settings wherever that network is deployed._
 
@@ -216,7 +214,7 @@ to read the hostname from `user-data` and the Wi-Fi settings from
 and I2C for the PCA9685 and MPU9250, and disables automatic OS updates.
 You can still update packages manually.
 
-### Connect to the robot
+#### Connect to the robot
 
 Insert the SD card into the Pi and power it on. Give the Pi time to finish
 its first boot and restart automatically. Then open a terminal on your
@@ -236,7 +234,8 @@ read and write `/dev/i2c-1` before starting `servo_node`.
 test -r /dev/i2c-1 && test -w /dev/i2c-1 && echo "I2C is ready"
 ```
 
-If you see `I2C is ready`, continue to [Install Docker](#install-docker).
+Once you see `I2C is ready`, install Docker on the Raspberry Pi by following
+[Install Docker](#install-docker) in the SSH terminal. Then continue below.
 
 <details>
 <summary>If I2C is missing or inaccessible</summary>
@@ -251,142 +250,98 @@ Run the I2C check again before continuing.
 
 </details>
 
-## Start the robot
+### Start the robot
 
-Stop Gazebo before working with the physical MG90S servos. The CatixBot
-simulation in Gazebo and `servo_node` on the Raspberry Pi receive commands on
-the same ROS topics. Keep the workstation and the Raspberry Pi on the same
-local network and use the same ROS domain (62 by default).
+Stop Gazebo before using the physical robot. Keep the workstation and Raspberry
+Pi on the same local network and use the same ROS domain (62 by default).
 
-After [installing Docker on the Pi](#install-docker), open an SSH terminal
-connected to the Raspberry Pi. Clone `docker-compose` onto the Raspberry Pi
-and start `servo_node` in hardware mode.
+In the Raspberry Pi's SSH terminal, download the launcher and start the servo
+node.
 
 ```bash
-mkdir -p ~/CatixBot
 cd ~/CatixBot
 git clone https://github.com/CatixBot/docker-compose.git
 cd docker-compose
 ./run.sh robot
 ```
 
-On the first run, `./run.sh robot` builds `servo_node` and `catix_messages`.
-Wait for `Servo backend: hardware` in the Raspberry Pi's SSH terminal and
-leave `servo_node` running there.
+If you already downloaded `docker-compose` on the Pi, use the existing directory.
+The first run builds the servo software. This mode starts the servo node for
+calibration. Wait for `Servo backend: hardware` and leave the node running in
+the SSH terminal.
 
-## Calibrate the servos
+### Calibrate the servos
 
-On the **workstation**, clone `docker-compose` if you do not have a local copy.
-
-```bash
-cd ~/CatixBot
-git clone https://github.com/CatixBot/docker-compose.git
-```
-
-Open ServoCalibrationTool from the workstation's `docker-compose` directory.
+Support the robot with its legs clear of the surface. In a desktop terminal on
+**your workstation**, open the calibration tool.
 
 ```bash
-cd ~/CatixBot/docker-compose
 ./run.sh calibrate-servos
 ```
 
-Support the robot with its legs clear of the surface. Follow the ServoCalibrationTool
-[calibration steps with screenshots](https://github.com/CatixBot/ServoCalibrationTool#servocalibrationtool)
-for all eight MG90S servos. Match each servo index to the
-[servo order](https://github.com/CatixBot/node-servo-control#servo-order).
-Enter each measured angle with the model's zero position and sign.
-Click **Save on robot** in ServoCalibrationTool and wait for confirmation.
-`servo_node` saves the calibration to
-`~/CatixBot/docker-compose/calibration/servo-calibration.yaml` on the Raspberry Pi.
+Follow the [calibration steps with screenshots](https://github.com/CatixBot/ServoCalibrationTool#servocalibrationtool)
+for all eight MG90S servos. Match the servo indices to the physical joints and
+use the model's zero position and angle directions. Click **Save on robot**
+and wait for confirmation.
 
-<details>
-<summary>If the workstation cannot reach the robot</summary>
+If the tool cannot reach the robot, see the
+[connection check](https://github.com/CatixBot/docker-compose#on-the-robot).
 
-Run `./run.sh client ros2 node list` in the workstation's `docker-compose`
-directory. If `/servo_node` is missing from the list, check that
-`./run.sh robot` is still running on the Raspberry Pi and that the
-workstation and Raspberry Pi are on the same local network and ROS domain.
+### Start locomotion
 
-</details>
-
-## Check the first movement
-
-Click **Drop All Channels** in ServoCalibrationTool. In the Raspberry Pi's
-SSH terminal, stop `servo_node` with `Ctrl+C` and run `./run.sh robot` again.
-`servo_node` automatically loads `calibration/servo-calibration.yaml`.
-
-Keep the legs clear. In ServoCalibrationTool on the workstation, select a
-servo, set an angle within that servo's calibrated travel and check
-**Enable angle control** under **Test angle**. On the first command after
-startup, `servo_node` also sends a zero setpoint to the seven other servos.
-Check the movement, then click **Drop All Channels** in ServoCalibrationTool
-before stopping `servo_node` on the Raspberry Pi.
-
-After the first movement check, follow [Stand on four feet](#stand-on-four-feet)
-to try the standing pose.
-
-Gazebo movement and calibration save and reload have been checked in Docker.
-The Pi 3B client has been tested with Gazebo on the workstation. The full
-calibration and movement workflow with the physical PCA9685 and MG90S servos
-still needs verification.
-
-## Run the simulation
-
-Use Gazebo for software-in-the-loop (SIL) testing. Run the control software on
-your workstation and send commands to the simulated robot to check how an
-algorithm behaves before running it on hardware. The manual angle command
-below checks that the simulation is receiving commands.
-
-On your workstation, use a Linux desktop with X11 or XWayland and Docker with
-Buildx. If you have already cloned `docker-compose` on the workstation, run
-`./run.sh sim` from your local copy. Otherwise, clone `docker-compose` and
-start Gazebo.
+After calibration, click **Drop All Channels** in ServoCalibrationTool and stop
+the servo node with `Ctrl+C` in the Raspberry Pi's SSH terminal. Start the
+complete control stack in that terminal.
 
 ```bash
-mkdir -p ~/CatixBot
-cd ~/CatixBot
-git clone https://github.com/CatixBot/docker-compose.git
-cd docker-compose
-./run.sh sim
+./run.sh robot --locomotion
 ```
 
-On the first run, `./run.sh sim` fetches the source code and builds the
-simulation packages. Wait for the CatixBot model to settle on the ground in Gazebo.
-In a second workstation terminal, open
-`~/CatixBot/docker-compose` and command servo 0, the upper joint of the
-front left leg, to move to 0.03 radians (about 1.7°).
+This builds and starts the servo node, kinematics, locomotion and velocity
+command adapter on the Raspberry Pi using the lightweight container. The Pi
+loads the saved calibration. Wait for `Servo backend: hardware` and leave the
+stack running. The Raspberry Pi calculates and executes the gait locally.
+
+### Check the first movement
+
+Keep the body supported and [verify the saved calibration](https://github.com/CatixBot/ServoCalibrationTool#verify-saved-calibration-after-restart)
+using ServoCalibrationTool before attempting to stand. Close ServoCalibrationTool
+when done and leave the robot's control stack running on the Pi.
+
+### Stand on four feet
+
+With the robot supported and the legs clear, call the
+[standing pose service](https://github.com/CatixBot/node-servo-control#standing-pose)
+from the workstation. Wait for all eight joints to finish moving.
+Check the pose before placing the robot on a flat surface.
+
+### Walk and turn on the physical robot
+
+With the robot standing and `./run.sh robot --locomotion` running on the
+Raspberry Pi, open a workstation terminal in `docker-compose` and start keyboard
+control at the initial speeds used in Gazebo tests.
 
 ```bash
-./run.sh client ros2 topic pub --once /Catix/Servo catix_messages/msg/ServoState \
-  "{servo_index: 0, rotate_angle: 0.03}"
+./run.sh client ros2 run teleop_twist_keyboard teleop_twist_keyboard \
+  --ros-args -p speed:=0.0004 -p turn:=0.008
 ```
 
-Watch the front left upper joint in Gazebo. Run the same command with `0.0`
-in place of `0.03` to return servo 0 to zero. Try the
-[standing pose](#stand-on-four-feet) while Gazebo is running. Press `Ctrl+C`
-in the terminal where `./run.sh sim` is running to close Gazebo.
+Use the same [keyboard controls](#keyboard-controls) as in simulation. The
+workstation sends velocity commands over Wi-Fi. All gait calculations and servo
+control run on the Pi. If velocity commands cease, the Pi's local adapter
+requests a stop automatically.
 
-The [model preview](https://github.com/CatixBot/3d-printing-model#ros-2-model-preview)
-lets you inspect joint travel with sliders.
+Check each movement with the body supported before trying it on the floor.
+Start with short movements and wait for the stop before changing direction.
+To finish, release the movement key or press `k` and wait for the robot to
+stand. Close keyboard control with `Ctrl+C`. Support the body before stopping
+the robot's control stack or disconnecting power.
 
-## Stand on four feet
+For the next session, connect to the Pi over SSH, open `~/CatixBot/docker-compose`
+and run `./run.sh robot --locomotion`. Then [stand on four feet](#stand-on-four-feet)
+and start keyboard control on your workstation. The saved calibration loads automatically.
 
-Use the [standing pose service](https://github.com/CatixBot/node-servo-control#standing-pose)
-once the model has settled in Gazebo or the calibrated `servo_node` is running
-on the Raspberry Pi. On the physical robot, use the model's zero pose and
-angle directions for calibration. Check the motion with the body supported
-and the legs clear before trying it on a flat surface. The standing pose was
-verified in Gazebo. Standing on a physical CatixBot still needs verification.
-
-## Set up VS Code (optional)
-
-Use VS Code to edit project files and manage containers. You can open local
-checkouts on your workstation or connect to the Pi to work with its files.
-
-1. Install the latest version of [VS Code](https://code.visualstudio.com/)
-2. To edit files on the Pi over SSH, add the [Remote Development](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.vscode-remote-extensionpack) extension set
-3. To manage containers in VS Code, add the [Docker](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-docker) extension
-4. When working on the Pi, connect using [Remote-SSH](https://code.visualstudio.com/docs/remote/ssh).
-   Use the Remote-SSH terminal to run Docker commands on the Raspberry Pi.
-   Install the Docker extension in the Remote-SSH workspace.
-5. Open the Docker view to manage images and containers on the Raspberry Pi.
+Walking, turning and stopping have been verified in Gazebo. Raspberry Pi 3B
+client communication and calibration save and reload have also been checked.
+Full calibration, standing and locomotion with physical PCA9685 and MG90S
+servos still need verification on an assembled robot.
